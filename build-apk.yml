@@ -1,0 +1,45 @@
+# Builds the Copycraft APK from Copycraft-source.zip.
+# Put this file in your repository at .github/workflows/build-apk.yml
+# and upload Copycraft-source.zip to the top level of the same repository.
+name: Build Copycraft APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Unzip the project
+        run: unzip -q Copycraft-source.zip
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build the APK
+        working-directory: copycraft
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copycraft-apk
+          path: copycraft/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
